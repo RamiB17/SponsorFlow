@@ -1,6 +1,6 @@
 # SponsorFlow API
 
-The first feature is a list of prospective sponsors. A shared list helps avoid approaching the same company twice. This version stores data locally and has no login. Use fictional companies only.
+Track companies, contact details and follow-up dates locally. This version has no login. Use fictional contacts only.
 
 ## Run on Windows
 
@@ -26,3 +26,23 @@ Press Ctrl+C to stop. Run only the last command to restart.
 ## How it works
 
 FastAPI receives requests and Pydantic checks the name. SQLite stores the display name and a normalized key so spacing and capitalization do not create duplicate companies. The database stays in this folder and Git ignores it. Tests use a separate temporary database.
+
+## Update a sponsor
+
+On startup, existing companies keep their IDs and start with the status `prospect`.
+Find the company ID with **GET /sponsors**. In **PATCH /sponsors/{sponsor_id}**, enter that ID and replace the example body with the fields you want to update.
+
+```json
+{
+  "contact_name": "Sam Lee",
+  "email": "sam@example.org",
+  "status": "contacted",
+  "last_contact": "2026-12-27",
+  "follow_up": "2027-01-04",
+  "notes": "Send the event proposal."
+}
+```
+
+Status options are `prospect`, `contacted`, `in_discussion`, `confirmed` and `declined`.
+Omitted fields stay unchanged. Set optional fields to `null` to clear them.
+Follow-up dates cannot precede the last contact. Dates are recorded locally. The app sends no reminders or emails.

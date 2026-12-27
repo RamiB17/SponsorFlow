@@ -2,26 +2,55 @@
 
 import sqlite3
 from contextlib import closing
+from datetime import date
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 
-class NewSponsor(BaseModel):
+class SponsorDetails(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    contact_name: str | None = Field(None, min_length=1, max_length=120)
+    email: str | None = Field(None, max_length=254, pattern=r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
+    status: Literal["prospect", "contacted", "in_discussion", "confirmed", "declined"] = "prospect"
+    last_contact: date | None = None
+    follow_up: date | None = None
+    notes: str | None = Field(None, max_length=2000)
+
+
+class NewSponsor(SponsorDetails):
     name: str = Field(min_length=1, max_length=120, examples=["Maple Labs"])
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.last_contact and self.follow_up and self.follow_up < self.last_contact:
+            raise ValueError("Follow-up cannot be earlier than the last contact.")
+        return self
 
 
 class Sponsor(NewSponsor):
     id: int
 
 
-def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastAPI:
-    app = FastAPI(title="SponsorFlow", description="Track prospective sponsors locally.")
+# Only these fixed column names are used to build SQL statements.
+COLUMNS = {
+    "contact_name": "TEXT",
+    "email": "TEXT",
+    "status": "TEXT NOT NULL DEFAULT 'prospect'",
+    "last_contact": "TEXT",
+    "follow_up": "TEXT",
+    "notes": "TEXT",
+}
+FIELDS = ", ".join(COLUMNS)
+SELECT = f"SELECT id, name, {FIELDS} FROM sponsors"
 
-    with closing(sqlite3.connect(database)) as db:
+
+def initialize(database):
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
         db.execute("""
             CREATE TABLE IF NOT EXISTS sponsors (
                 id INTEGER PRIMARY KEY,
@@ -29,31 +58,60 @@ def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastA
                 name_key TEXT NOT NULL UNIQUE
             )
         """)
-        db.commit()
+        existing = {row[1] for row in db.execute("PRAGMA table_info(sponsors)")}
+        for column, definition in COLUMNS.items():
+            if column not in existing:
+                db.execute(f"ALTER TABLE sponsors ADD COLUMN {column} {definition}")
+
+
+def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastAPI:
+    app = FastAPI(title="SponsorFlow", version="0.2.0",
+                  description="Track prospective sponsors and follow-ups locally.")
+    initialize(database)
 
     @app.get("/", include_in_schema=False)
     def home():
         return RedirectResponse("/docs")
 
-    @app.post("/sponsors", status_code=201)
+    @app.post("/sponsors", status_code=201,
+              responses={409: {"description": "Sponsor already listed"}})
     def add_sponsor(sponsor: NewSponsor) -> Sponsor:
-        # Preserve the original spelling but detect duplicates regardless of case.
         name = " ".join(sponsor.name.split())
-        with closing(sqlite3.connect(database)) as db:
-            try:
-                result = db.execute(
-                    "INSERT INTO sponsors (name, name_key) VALUES (?, ?)",
-                    (name, name.casefold()),
-                )
-                db.commit()
-            except sqlite3.IntegrityError as error:
-                raise HTTPException(409, "This sponsor is already listed.") from error
-            return Sponsor(id=result.lastrowid, name=name)
+        values = sponsor.model_dump(mode="json")
+        with closing(sqlite3.connect(database)) as db, db:
+            result = db.execute(
+                f"INSERT INTO sponsors (name, name_key, {FIELDS}) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name_key) DO NOTHING",
+                (name, name.casefold(), *(values[key] for key in COLUMNS)),
+            )
+            if not result.rowcount:
+                raise HTTPException(409, "This sponsor is already listed.")
+            return Sponsor(id=result.lastrowid, **{**values, "name": name})
 
     @app.get("/sponsors")
     def list_sponsors() -> list[Sponsor]:
         with closing(sqlite3.connect(database)) as db:
-            rows = db.execute("SELECT id, name FROM sponsors ORDER BY name_key")
-            return [Sponsor(id=row[0], name=row[1]) for row in rows]
+            db.row_factory = sqlite3.Row
+            return [Sponsor(**dict(row)) for row in db.execute(SELECT + " ORDER BY name_key")]
+
+    @app.patch("/sponsors/{sponsor_id}", responses={404: {"description": "Sponsor not found"}})
+    def update_sponsor(sponsor_id: int, changes: SponsorDetails) -> Sponsor:
+        """Send only fields to change. Use null to clear optional fields."""
+        with closing(sqlite3.connect(database)) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(SELECT + " WHERE id = ?", (sponsor_id,)).fetchone()
+            if row is None:
+                raise HTTPException(404, "Sponsor not found.")
+            # Check both dates even when only one of them was edited.
+            try:
+                updated = Sponsor(**(dict(row) | changes.model_dump(exclude_unset=True)))
+            except ValidationError as error:
+                raise HTTPException(422, error.errors()[0]["msg"]) from error
+            values = updated.model_dump(mode="json")
+            assignments = ", ".join(f"{key} = ?" for key in COLUMNS)
+            db.execute(f"UPDATE sponsors SET {assignments} WHERE id = ?",
+                       (*(values[key] for key in COLUMNS), sponsor_id))
+            return updated
 
     return app
