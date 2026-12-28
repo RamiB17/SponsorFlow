@@ -16,6 +16,10 @@ Status = Literal["prospect", "contacted", "in_discussion", "confirmed", "decline
 FollowUp = Literal["overdue", "today", "upcoming", "unscheduled"]
 
 
+class FundingGoal(BaseModel):
+    goal_cents: int = Field(strict=True, ge=0, le=99999999999)
+
+
 class SponsorDetails(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     contact_name: str | None = Field(None, min_length=1, max_length=120)
@@ -23,6 +27,7 @@ class SponsorDetails(BaseModel):
     status: Status = "prospect"
     last_contact: date | None = None
     follow_up: date | None = None
+    amount_cents: int = Field(default=0, strict=True, ge=0, le=99999999999)
     notes: str | None = Field(None, max_length=2000)
 
 
@@ -48,6 +53,7 @@ COLUMNS = {
     "last_contact": "TEXT",
     "follow_up": "TEXT",
     "notes": "TEXT",
+    "amount_cents": "INTEGER NOT NULL DEFAULT 0",
 }
 FIELDS = ", ".join(COLUMNS)
 SELECT = f"SELECT id, name, {FIELDS} FROM sponsors"
@@ -63,6 +69,13 @@ def initialize(database):
                 name_key TEXT NOT NULL UNIQUE
             )
         """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS funding (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                goal_cents INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        db.execute("INSERT OR IGNORE INTO funding (id) VALUES (1)")
         existing = {row[1] for row in db.execute("PRAGMA table_info(sponsors)")}
         for column, definition in COLUMNS.items():
             if column not in existing:
@@ -70,7 +83,7 @@ def initialize(database):
 
 
 def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastAPI:
-    app = FastAPI(title="SponsorFlow", version="0.4.0",
+    app = FastAPI(title="SponsorFlow", version="0.5.0",
                   description="Track prospective sponsors and follow-ups locally.")
     initialize(database)
     static = Path(__file__).with_name("static")
@@ -80,15 +93,28 @@ def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastA
     def home():
         return FileResponse(static / "index.html")
 
+    @app.get("/funding")
+    def funding() -> FundingGoal:
+        with closing(sqlite3.connect(database)) as db:
+            goal = db.execute("SELECT goal_cents FROM funding WHERE id = 1").fetchone()
+            return FundingGoal(goal_cents=goal[0])
+
+    @app.put("/funding")
+    def save_goal(goal: FundingGoal) -> FundingGoal:
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE funding SET goal_cents = ? WHERE id = 1", (goal.goal_cents,))
+        return goal
+
     @app.post("/sponsors", status_code=201,
               responses={409: {"description": "Sponsor already listed"}})
     def add_sponsor(sponsor: NewSponsor) -> Sponsor:
         name = " ".join(sponsor.name.split())
         values = sponsor.model_dump(mode="json")
         with closing(sqlite3.connect(database)) as db, db:
+            placeholders = ", ".join("?" for _ in range(len(COLUMNS) + 2))
             result = db.execute(
                 f"INSERT INTO sponsors (name, name_key, {FIELDS}) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name_key) DO NOTHING",
+                f"VALUES ({placeholders}) ON CONFLICT(name_key) DO NOTHING",
                 (name, name.casefold(), *(values[key] for key in COLUMNS)),
             )
             if not result.rowcount:

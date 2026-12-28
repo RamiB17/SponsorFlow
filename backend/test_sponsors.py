@@ -55,6 +55,7 @@ class SponsorTests(unittest.IsolatedAsyncioTestCase):
             db.execute("INSERT INTO sponsors VALUES (8, 'Maple Labs', 'maple labs')")
         async with self.client() as client:
             row = (await client.get("/sponsors")).json()[0]
+            self.assertEqual(row["amount_cents"], 0)
             self.assertEqual((row["id"], row["name"], row["status"]), (8, "Maple Labs", "prospect"))
             self.assertEqual((await client.post("/sponsors", json={"name": "MAPLE LABS"})).status_code, 409)
 
@@ -68,7 +69,7 @@ class SponsorTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.status_code, 200)
         async with self.client() as client:
             self.assertEqual((await client.get("/sponsors")).json(),
-                             [dict(data, id=1, status="contacted", notes=None)])
+                             [dict(data, id=1, amount_cents=0, status="contacted", notes=None)])
 
     async def test_invalid_fields(self):
         async with self.client() as client:
@@ -88,6 +89,32 @@ class SponsorTests(unittest.IsolatedAsyncioTestCase):
         async with self.client() as client:
             response = await client.patch("/sponsors/99", json={"notes": "Call"})
             self.assertEqual(response.status_code, 404)
+
+
+    async def test_goal_persists(self):
+        async with self.client() as client:
+            self.assertEqual((await client.get("/funding")).json(), {"goal_cents": 0})
+            response = await client.put("/funding", json={"goal_cents": 500000})
+            self.assertEqual(response.status_code, 200)
+        async with self.client() as client:
+            self.assertEqual((await client.get("/funding")).json(), {"goal_cents": 500000})
+
+    async def test_invalid_money(self):
+        async with self.client() as client:
+            for invalid in [-1, 0.5, True, 100000000000]:
+                goal = await client.put("/funding", json={"goal_cents": invalid})
+                self.assertEqual(goal.status_code, 422)
+                sponsor = await client.post("/sponsors", json={"name": "Test", "amount_cents": invalid})
+                self.assertEqual(sponsor.status_code, 422)
+
+    async def test_pledge_after_status_change(self):
+        async with self.client() as client:
+            await client.post("/sponsors", json={"name": "Test", "amount_cents": 12345})
+            result = await client.patch("/sponsors/1", json={"status": "confirmed"})
+            self.assertEqual(result.json()["amount_cents"], 12345)
+            await client.patch("/sponsors/1", json={"amount_cents": 100})
+        async with self.client() as client:
+            self.assertEqual((await client.get("/sponsors")).json()[0]["amount_cents"], 100)
 
 
 class SponsorFilterTests(unittest.IsolatedAsyncioTestCase):

@@ -58,3 +58,9 @@ Open **GET /sponsors** and click **Try it out**. Leave all fields blank to see e
 - `follow_up` accepts `overdue`, `today`, `upcoming` or `unscheduled`. The server uses its local calendar date. Overdue means before today and upcoming means after today. All statuses are included unless you choose one.
 
 [Overdue follow-ups](http://127.0.0.1:8000/sponsors?follow_up=overdue) appear oldest first. [Today's follow-ups](http://127.0.0.1:8000/sponsors?follow_up=today) are sorted by company name. An empty list means no sponsors match.
+
+## Funding and exports
+
+Set a single CAD goal for your workspace. Enter 0 to clear it. Add a proposed amount to any sponsor. Only **Confirmed** commitments count toward progress, even when you filter the directory. Confirmed amounts represent pledges, not cash received. The chart counts companies by status across the full directory.
+
+**Export CSV** downloads the visible rows, including contact details and notes. Apply filters first to narrow the export. Keep exports private and outside the repository. Amounts in the CSV are in dollars. The API and SQLite store whole cents in `amount_cents` and `goal_cents`. For example, $25.50 is 2550 cents. Existing sponsors start at zero.
