@@ -126,3 +126,15 @@ button:disabled{opacity:.55;cursor:default}
 .sectionHead{flex-wrap:wrap}
 dialog{max-height:92dvh;overflow:auto}
 @media(max-width:760px){.insights{grid-template-columns:1fr}.insights section{padding:18px}}
+#resetDemo {
+  background: transparent;
+  color: white;
+  border: 1px solid #628581;
+  border-radius: 8px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+#resetDemo:hover {
+  background: #24534f;
+}
