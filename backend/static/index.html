@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SponsorFlow • Outreach dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#9ef2cb" d="M1 16 12 3h23L24 16z"/><path fill="#40bfa4" d="M1 33 12 20h23L24 33z"/></svg>SponsorFlow</div>
+<span class="local">Local workspace</span><a href="/docs">API docs ↗</a>
+</div></header>
+<main class="wrap">
+<div class="intro"><div><div id="date"></div><h1>Sponsor dashboard</h1></div>
+<button class="primary" id="add"><span aria-hidden="true">＋</span> Add sponsor</button></div>
+<div class="cards">
+<button data-key="all"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V3h10v18m0-13h5v13M9 7h2m-2 4h2m-2 4h2"/></svg>Total sponsors<b>–</b></button>
+<button data-key="discussion"><svg viewBox="0 0 24 24"><path d="M3 17V5h14v10H6l-3 3zm6 1h9l3 3V9"/></svg>In discussion<b>–</b></button>
+<button data-key="today"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/></svg>Due today<b>–</b></button>
+<button data-key="overdue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.1"/></svg>Overdue<b>–</b></button>
+</div>
+<div id="message" role="status"></div>
+<section>
+<div class="sectionHead"><h2>Sponsor directory</h2><span id="count" aria-live="polite"></span><button id="reset">Clear filters</button></div>
+<div class="filters">
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="Search sponsors" placeholder="Search company, contact or email"></label>
+<select id="status" aria-label="Filter by status"><option value="">All statuses</option></select>
+<select id="due" aria-label="Filter by follow-up"><option value="">All follow-ups</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="unscheduled">Unscheduled</option></select>
+</div>
+<table><thead><tr><th>Company</th><th>Contact</th><th>Status</th><th>Follow-up</th><th></th></tr></thead><tbody></tbody></table>
+<div id="empty">Loading sponsors…</div>
+</section>
+</main>
+<dialog aria-labelledby="title"><form id="editor">
+<div class="sectionHead"><h2 id="title">Add sponsor</h2><button type="button" id="close" aria-label="Close">×</button></div>
+<label>Company name<input name="name" required maxlength="120"></label>
+<label>Contact person<input name="contact_name" maxlength="120"></label>
+<label>Email<input name="email" type="email" maxlength="254"></label>
+<label>Status<select name="status"></select></label>
+<div class="dates"><label>Last contact<input name="last_contact" type="date"></label><label>Follow-up<input name="follow_up" type="date"></label></div>
+<label>Notes<textarea name="notes" maxlength="2000" rows="3"></textarea></label>
+<div id="error" role="alert"></div>
+<div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary" id="save">Save sponsor</button></div>
+</form></dialog>
+</body></html>

@@ -141,3 +141,18 @@ class SponsorFilterTests(unittest.IsolatedAsyncioTestCase):
     async def test_invalid_filters(self):
         for params in [{"follow_up": "yesterday"}, {"status": "unknown"}]:
             self.assertEqual((await self.api.get("/sponsors", params=params)).status_code, 422)
+
+
+class DashboardTests(unittest.IsolatedAsyncioTestCase):
+    async def test_dashboard_assets_and_docs(self):
+        with TemporaryDirectory() as folder:
+            app = create_app(Path(folder) / "dashboard.sqlite3")
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                home = await client.get("/")
+                self.assertEqual(home.status_code, 200)
+                self.assertIn("Sponsor dashboard", home.text)
+                for path in ["/static/style.css", "/static/app.js"]:
+                    self.assertIn(path, home.text)
+                    self.assertEqual((await client.get(path)).status_code, 200)
+                self.assertEqual((await client.get("/docs")).status_code, 200)

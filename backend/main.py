@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 
@@ -69,13 +70,15 @@ def initialize(database):
 
 
 def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastAPI:
-    app = FastAPI(title="SponsorFlow", version="0.3.0",
+    app = FastAPI(title="SponsorFlow", version="0.4.0",
                   description="Track prospective sponsors and follow-ups locally.")
     initialize(database)
+    static = Path(__file__).with_name("static")
+    app.mount("/static", StaticFiles(directory=static), name="static")
 
     @app.get("/", include_in_schema=False)
     def home():
-        return RedirectResponse("/docs")
+        return FileResponse(static / "index.html")
 
     @app.post("/sponsors", status_code=201,
               responses={409: {"description": "Sponsor already listed"}})

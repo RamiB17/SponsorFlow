@@ -13,6 +13,8 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn main:create_app --factory --app-dir backend --reload
 ```
 
+Open [the dashboard](http://127.0.0.1:8000/) and click **Add sponsor**. Select a summary card to filter the directory or combine search and filters below. Click **Edit** to change outreach details. Saving returns you to the full list. The dashboard uses the local browser date and includes every status in its counts. Refresh to see changes made elsewhere.
+
 Open [the interactive API](http://127.0.0.1:8000/docs). Expand **POST /sponsors**, click **Try it out**, and enter the example below.
 
 ```json
