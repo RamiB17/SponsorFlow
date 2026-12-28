@@ -37,3 +37,10 @@ py -m venv .venv
 Open the [dashboard](http://127.0.0.1:8000/) or [interactive API documentation](http://127.0.0.1:8000/docs). See the [backend guide](backend/README.md) for API examples.
 
 The local API has no sign-in. Keep it on localhost and keep the database and CSV exports out of Git. For a public demo, serve only the generated `demo/public` directory.
+
+**[Live Demo](YOUR-VERCEL-URL)**
+
+Try the interactive demo using fictional sponsor data.
+No installation or account is required.
+
+https://sponsorflow-sigma.vercel.app/
