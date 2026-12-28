@@ -46,3 +46,13 @@ Find the company ID with **GET /sponsors**. In **PATCH /sponsors/{sponsor_id}**,
 Status options are `prospect`, `contacted`, `in_discussion`, `confirmed` and `declined`.
 Omitted fields stay unchanged. Set optional fields to `null` to clear them.
 Follow-up dates cannot precede the last contact. Dates are recorded locally. The app sends no reminders or emails.
+
+## Find sponsors and plan follow-ups
+
+Open **GET /sponsors** and click **Try it out**. Leave all fields blank to see every company alphabetically. Combine any of these filters to narrow the results.
+
+- `search` matches part of a company name, contact name or email, ignoring capitalization.
+- `status` selects one sponsorship status.
+- `follow_up` accepts `overdue`, `today`, `upcoming` or `unscheduled`. The server uses its local calendar date. Overdue means before today and upcoming means after today. All statuses are included unless you choose one.
+
+[Overdue follow-ups](http://127.0.0.1:8000/sponsors?follow_up=overdue) appear oldest first. [Today's follow-ups](http://127.0.0.1:8000/sponsors?follow_up=today) are sorted by company name. An empty list means no sponsors match.

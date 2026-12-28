@@ -11,11 +11,15 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 
+Status = Literal["prospect", "contacted", "in_discussion", "confirmed", "declined"]
+FollowUp = Literal["overdue", "today", "upcoming", "unscheduled"]
+
+
 class SponsorDetails(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     contact_name: str | None = Field(None, min_length=1, max_length=120)
     email: str | None = Field(None, max_length=254, pattern=r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
-    status: Literal["prospect", "contacted", "in_discussion", "confirmed", "declined"] = "prospect"
+    status: Status = "prospect"
     last_contact: date | None = None
     follow_up: date | None = None
     notes: str | None = Field(None, max_length=2000)
@@ -65,7 +69,7 @@ def initialize(database):
 
 
 def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastAPI:
-    app = FastAPI(title="SponsorFlow", version="0.2.0",
+    app = FastAPI(title="SponsorFlow", version="0.3.0",
                   description="Track prospective sponsors and follow-ups locally.")
     initialize(database)
 
@@ -89,10 +93,39 @@ def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastA
             return Sponsor(id=result.lastrowid, **{**values, "name": name})
 
     @app.get("/sponsors")
-    def list_sponsors() -> list[Sponsor]:
+    def list_sponsors(
+        search: str = "",
+        status: Status | None = None,
+        follow_up: FollowUp | None = None,
+    ) -> list[Sponsor]:
+        """Search company, contact or email. Follow-ups use the server's local date."""
+        clauses = []
+        params = []
+        if status:
+            clauses.append("status = ?")
+            params.append(status)
+        if follow_up == "unscheduled":
+            clauses.append("follow_up IS NULL")
+        elif follow_up:
+            # SQLite stores these dates in YYYY-MM-DD order.
+            operator = {"overdue": "<", "today": "=", "upcoming": ">"}[follow_up]
+            clauses.append(f"follow_up {operator} ?")
+            params.append(date.today().isoformat())
+
+        query = SELECT
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
+        query += " ORDER BY follow_up, name_key" if follow_up else " ORDER BY name_key"
         with closing(sqlite3.connect(database)) as db:
             db.row_factory = sqlite3.Row
-            return [Sponsor(**dict(row)) for row in db.execute(SELECT + " ORDER BY name_key")]
+            needle = " ".join(search.casefold().split())
+            results = []
+            for row in db.execute(query, params):
+                fields = (row["name"], row["contact_name"], row["email"])
+                if not needle or any(needle in " ".join(value.casefold().split())
+                                     for value in fields if value):
+                    results.append(Sponsor(**dict(row)))
+            return results
 
     @app.patch("/sponsors/{sponsor_id}", responses={404: {"description": "Sponsor not found"}})
     def update_sponsor(sponsor_id: int, changes: SponsorDetails) -> Sponsor:

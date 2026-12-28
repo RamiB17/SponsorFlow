@@ -88,3 +88,56 @@ class SponsorTests(unittest.IsolatedAsyncioTestCase):
         async with self.client() as client:
             response = await client.patch("/sponsors/99", json={"notes": "Call"})
             self.assertEqual(response.status_code, 404)
+
+
+class SponsorFilterTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        from datetime import date, timedelta
+
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        app = create_app(Path(folder.name) / "filters.sqlite3")
+        self.api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+        self.addAsyncCleanup(self.api.aclose)
+        today = date.today()
+        for name, offset, status in [
+            ("Acorn", -1, "contacted"), ("Zinc", -4, "prospect"),
+            ("Ottawa Health", 0, "in_discussion"), ("Maple", 1, "contacted"),
+            ("Café 50%", None, "prospect"),
+        ]:
+            data = {"name": name, "status": status}
+            if offset is not None:
+                data["follow_up"] = (today + timedelta(days=offset)).isoformat()
+            if name == "Ottawa Health":
+                data.update(contact_name="John Smith", email="john@example.org")
+            self.assertEqual((await self.api.post("/sponsors", json=data)).status_code, 201)
+
+    async def names(self, **params):
+        response = await self.api.get("/sponsors", params=params)
+        self.assertEqual(response.status_code, 200)
+        return [row["name"] for row in response.json()]
+
+    async def test_search_company_contact_and_email(self):
+        for term in [" OTTawa  health ", "SMITH", "@EXAMPLE"]:
+            self.assertEqual(await self.names(search=term), ["Ottawa Health"])
+
+    async def test_literal_search(self):
+        for term in ["%", "CAFÉ"]:
+            self.assertEqual(await self.names(search=term), ["Café 50%"])
+
+    async def test_due_dates(self):
+        self.assertEqual(await self.names(follow_up="today"), ["Ottawa Health"])
+        self.assertEqual(await self.names(follow_up="upcoming"), ["Maple"])
+        self.assertEqual(await self.names(follow_up="unscheduled"), ["Café 50%"])
+
+    async def test_overdue_oldest_first(self):
+        self.assertEqual(await self.names(follow_up="overdue"), ["Zinc", "Acorn"])
+
+    async def test_combined_filters(self):
+        self.assertEqual(await self.names(status="contacted"), ["Acorn", "Maple"])
+        self.assertEqual(await self.names(search="a", status="contacted", follow_up="upcoming"), ["Maple"])
+        self.assertEqual(await self.names(search="smith", status="confirmed"), [])
+
+    async def test_invalid_filters(self):
+        for params in [{"follow_up": "yesterday"}, {"status": "unknown"}]:
+            self.assertEqual((await self.api.get("/sponsors", params=params)).status_code, 422)
