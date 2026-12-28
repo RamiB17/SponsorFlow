@@ -111,6 +111,7 @@ async function load() {
 
 function openForm(s) {
   editing = s;
+  $("#deleteSponsor").hidden = !s;
   form.reset();
   $("#error").textContent = $("#message").textContent = "";
   $("#title").textContent = s ? "Edit sponsor" : "Add sponsor";
@@ -124,6 +125,29 @@ function openForm(s) {
 }
 $("#add").onclick = () => openForm(null);
 $("#close").onclick = $("#cancel").onclick = () => dialog.close();
+$("#deleteSponsor").onclick = async () => {
+  const sponsor = editing;
+  if (!sponsor || $("#save").disabled) return;
+  if (!confirm('Delete “' + sponsor.name + '” and its contact details, notes and funding record? This cannot be undone.')) return;
+  $("#save").disabled = $("#deleteSponsor").disabled = true;
+  try {
+    const response = await fetch("/sponsors/" + sponsor.id +
+      "?expected_name=" + encodeURIComponent(sponsor.name), {method: "DELETE"});
+    if (!response.ok) {
+      $("#error").textContent = "Could not delete this sponsor. Refresh the list and check the record.";
+      return;
+    }
+    if (editing === sponsor) dialog.close();
+    sponsors = sponsors.filter(item => item.id !== sponsor.id);
+    render();
+    $("#message").textContent = sponsor.name + " deleted.";
+    await load();
+  } catch {
+    $("#error").textContent = "Could not confirm deletion. Refresh the list before retrying.";
+  } finally {
+    $("#save").disabled = $("#deleteSponsor").disabled = false;
+  }
+};
 form.onsubmit = async event => {
   event.preventDefault();
   const data = {};
@@ -136,7 +160,7 @@ form.onsubmit = async event => {
   if (data.name === null) return $("#error").textContent = "Enter a company name.";
   if (data.last_contact && data.follow_up && data.follow_up < data.last_contact)
     return $("#error").textContent = "Follow-up must be on or after the last contact.";
-  $("#save").disabled = true;
+  $("#save").disabled = $("#deleteSponsor").disabled = true;
   try {
     const response = await fetch(editing ? "/sponsors/" + editing.id : "/sponsors", {
       method: editing ? "PATCH" : "POST", headers: {"Content-Type":"application/json"},
@@ -154,7 +178,7 @@ form.onsubmit = async event => {
   } catch {
     $("#error").textContent = "Could not confirm the save. Check the server and refresh before retrying.";
   } finally {
-    $("#save").disabled = false;
+    $("#save").disabled = $("#deleteSponsor").disabled = false;
   }
 };
 

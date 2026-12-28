@@ -55,8 +55,16 @@ async function demoRequest(path, options={}) {
   if (path === "/sponsors" && !options.method) {
     return demoResponse([...sample.sponsors].sort((a,b)=>a.name.localeCompare(b.name)));
   }
-  const editingId = Number(path.split("/")[2]);
+  const url = new URL(path, "https://demo.invalid");
+  const editingId = Number(url.pathname.split("/")[2]);
   const current = sample.sponsors.find(s=>s.id===editingId);
+  if (options.method === "DELETE") {
+    if (!current || current.name !== url.searchParams.get("expected_name"))
+      return demoResponse({detail:"Sponsor missing or changed."}, false);
+    sample.sponsors = sample.sponsors.filter(s => s.id !== editingId);
+    persistDemo();
+    return demoResponse(null);
+  }
   if (options.method==="PATCH" && !current) return demoResponse({detail:"Sponsor missing."}, false);
   const updated = {...current,...data};
   if (!updated.name) return demoResponse({detail:"Enter a company name."},false);
@@ -67,7 +75,7 @@ async function demoRequest(path, options={}) {
     return demoResponse({detail:"Follow-up must be on or after the last contact."},false);
   if (current) Object.assign(current,updated);
   else {
-    updated.id = sample.sponsors.length+1;
+    updated.id = sample.sponsors.reduce((max, s) => Math.max(max, s.id), 0) + 1;
     sample.sponsors.push(updated);
   }
   persistDemo();

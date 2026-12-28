@@ -138,3 +138,8 @@ dialog{max-height:92dvh;overflow:auto}
 #resetDemo:hover {
   background: #24534f;
 }
+
+#editor .buttons{flex-wrap:wrap;gap:8px}
+#deleteSponsor{margin-right:auto;color:#a22b21;background:#fff;border-color:#edbeb9}
+#deleteSponsor:hover{background:#fff1ef}
+@media(max-width:510px){#deleteSponsor{width:100%}}

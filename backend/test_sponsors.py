@@ -117,6 +117,25 @@ class SponsorTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await client.get("/sponsors")).json()[0]["amount_cents"], 100)
 
 
+    async def test_delete_one_sponsor_and_restart(self):
+        async with self.client() as client:
+            await client.post("/sponsors", json={"name": "A & B", "amount_cents": 500})
+            await client.post("/sponsors", json={"name": "Keep"})
+            params = {"expected_name": "A & B"}
+            self.assertEqual((await client.delete("/sponsors/1", params=params)).status_code, 204)
+            self.assertEqual((await client.delete("/sponsors/1", params=params)).status_code, 404)
+        async with self.client() as client:
+            rows = (await client.get("/sponsors")).json()
+            self.assertEqual([s["name"] for s in rows], ["Keep"])
+
+    async def test_delete_rejects_stale_selection(self):
+        async with self.client() as client:
+            await client.post("/sponsors", json={"name": "New"})
+            response = await client.delete("/sponsors/1", params={"expected_name": "Old"})
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(len((await client.get("/sponsors")).json()), 1)
+
+
 class SponsorFilterTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         from datetime import date, timedelta

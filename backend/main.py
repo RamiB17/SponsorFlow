@@ -83,7 +83,7 @@ def initialize(database):
 
 
 def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastAPI:
-    app = FastAPI(title="SponsorFlow", version="0.5.0",
+    app = FastAPI(title="SponsorFlow", version="0.6.0",
                   description="Track prospective sponsors and follow-ups locally.")
     initialize(database)
     static = Path(__file__).with_name("static")
@@ -175,5 +175,18 @@ def create_app(database: Path = Path(__file__).with_name("db.sqlite3")) -> FastA
             db.execute(f"UPDATE sponsors SET {assignments} WHERE id = ?",
                        (*(values[key] for key in COLUMNS), sponsor_id))
             return updated
+
+    @app.delete("/sponsors/{sponsor_id}", status_code=204,
+                responses={404: {"description": "Sponsor not found"},
+                           409: {"description": "Sponsor has changed"}})
+    def delete_sponsor(sponsor_id: int, expected_name: str):
+        """Match the name too, in case another tab has reused a deleted ID."""
+        with closing(sqlite3.connect(database)) as db, db:
+            result = db.execute("DELETE FROM sponsors WHERE id = ? AND name = ?",
+                                (sponsor_id, expected_name))
+            if not result.rowcount:
+                if db.execute("SELECT 1 FROM sponsors WHERE id = ?", (sponsor_id,)).fetchone():
+                    raise HTTPException(409, "Sponsor changed. Refresh before deleting.")
+                raise HTTPException(404, "Sponsor not found.")
 
     return app
