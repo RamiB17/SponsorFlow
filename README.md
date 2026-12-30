@@ -12,7 +12,7 @@ The demo uses fictional sponsors. Select **Due today**, open **Alder Health** an
 
 No installation or account is required. Changes stay in your browser.
 
-![SponsorFlow dashboard showing sponsor counts, funding progress and sponsorship statuses](docs/screenshots/dashboard.webp)
+![SponsorFlow dashboard showing sponsor counts, funding progress and sponsorship statuses](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/dashboard.webp)
 
 ## How it works
 
@@ -28,13 +28,13 @@ No installation or account is required. Changes stay in your browser.
 
 View company contacts, sponsorship amounts, outreach statuses and follow-up dates.
 
-![Sponsor directory](docs/screenshots/sponsor-directory.webp)
+![Sponsor directory](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/sponsor-directory.webp)
 
 ### Follow-up filters
 
 Combine status and follow-up filters to find overdue, due today, upcoming or unscheduled contacts.
 
-![Status and follow-up filters](docs/screenshots/follow-up-filters.webp)
+![Status and follow-up filters](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/follow-up-filters.webp)
 
 ### Add or edit a sponsor
 
