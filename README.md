@@ -40,7 +40,7 @@ Combine status and follow-up filters to find overdue, due today, upcoming or uns
 
 Update contact details, sponsorship status, dates, amounts and notes.
 
-<img src="docs/screenshots/sponsor-form.webp" alt="Sponsor details form" width="480">
+<img src="SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/sponsor-form.webp" alt="Sponsor details form" width="480">
 
 ## Run the browser demo locally
 
