@@ -1,68 +1,61 @@
 # SponsorFlow
 
-I built SponsorFlow while preparing for my role as Director of Sponsorships at the uOttawa MedTech Society. I wanted one place to check who needs a follow-up, what we discussed and how much funding companies have committed.
+SponsorFlow is a web app for student clubs to keep track of sponsors, follow-up dates and funding.
 
-**Python · FastAPI · SQLite · JavaScript · HTML · CSS**
+[Try the live demo](https://sponsorflow-sigma.vercel.app/)
 
-**[Live Demo](https://sponsorflow-sigma.vercel.app/)**
+## Why I built it
 
-## Try the dashboard
+While preparing for my role as Director of Sponsorships at the uOttawa MedTech Society, I wanted a quick way to answer two questions. Who do I need to follow up with today? How much funding have we actually secured?
 
-The demo uses fictional sponsors. Select **Due today**, open **Alder Health** and change its status to **Confirmed**. The committed amount increases by $1,200 CAD. Select **Reset demo** to restore the examples.
+## Features
 
-No installation or account is required. Changes stay in your browser.
+- Keep contact details and notes for each company
+- See which follow-ups are due today, overdue or coming up
+- Track confirmed sponsorships against a funding goal in Canadian dollars
+- Search the sponsor list and export the results to CSV
 
-![SponsorFlow dashboard showing sponsor counts, funding progress and sponsorship statuses](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/dashboard.webp)
+## What I worked on
 
-## How it works
+I built the dashboard and connected it to a Python API that saves sponsor records in SQLite. I also added a check for duplicate companies so that entering the same name with different capitalization or extra spaces won’t create a second record.
 
-- Search for a company, contact or email and filter the results by status and follow-up date.
-- Add sponsor details, contact information, notes and proposed sponsorship amounts.
-- Edit a record without replacing its other fields. FastAPI validates dates and rejects duplicate company names.
-- Compare confirmed commitments with a funding goal. SQLite stores CAD amounts in cents. Proposed amounts stay out of the total until confirmed.
-- Export the filtered directory to CSV for Excel.
+One detail I wanted to get right was the funding total. You can enter an amount while you’re still talking to a company, but it only counts toward the goal once you mark the sponsor as **Confirmed**.
 
-## Screenshots
+## Technologies
 
-### Sponsor directory
+- Python, FastAPI and SQLite
+- HTML, CSS and JavaScript
+- Vercel for the live demo
 
-View company contacts, sponsorship amounts, outreach statuses and follow-up dates.
+## How to run it
 
-![Sponsor directory](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/sponsor-directory.webp)
+**Try it online**
 
-### Follow-up filters
+Open the [demo](https://sponsorflow-sigma.vercel.app/), click **Due today** and edit **Alder Health**. Change its status to **Confirmed** and save. The funding total should go up by $1,200.
 
-Combine status and follow-up filters to find overdue, due today, upcoming or unscheduled contacts.
+The demo uses fictional companies and saves changes in your browser. **Reset demo** brings back the original examples.
 
-![Status and follow-up filters](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/follow-up-filters.webp)
+**Run the full app on Windows**
 
-### Add or edit a sponsor
-
-Update contact details, sponsorship status, dates, amounts and notes.
-
-<img src="SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/sponsor-form.webp" alt="Sponsor details form" width="480">
-
-## Run the browser demo locally
-
-Use Node.js 20 or later from the project root.
-
-```sh
-node demo/build.mjs
-```
-
-Open `demo/public/index.html` in a browser. This standalone version uses browser storage and works without the Python server. Use fictional data only.
-
-## Run the full application
-
-The full application uses FastAPI and a local SQLite database. From the project root in Windows PowerShell with Python 3.11 or later, run
+1. Install Python 3.11 or later and download or clone this repository.
+2. Open PowerShell in the SponsorFlow folder and run these commands.
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s backend -v
 .\.venv\Scripts\python.exe -m uvicorn main:create_app --factory --app-dir backend --reload
 ```
 
-Open the [dashboard](http://127.0.0.1:8000/) or [interactive API documentation](http://127.0.0.1:8000/docs). See the [backend guide](backend/README.md) for API examples.
+3. Open the [dashboard](http://127.0.0.1:8000/) and leave PowerShell running while you use it.
 
-The local API has no sign-in. Keep it on localhost and keep the database and CSV exports out of Git. For a public demo, serve only the generated `demo/public` directory.
+The full app stores records on your computer. It has no sign-in, so keep it local and use sample contacts. See the [backend guide](backend/README.md) for the API and tests.
+
+## Screenshots
+
+![SponsorFlow dashboard showing sponsor counts, funding progress and sponsorship statuses](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/dashboard.webp)
+
+![Sponsor directory](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/sponsor-directory.webp)
+
+![Status and follow-up filters](SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/follow-up-filters.webp)
+
+<img src="SponsorFlow_README_and_Screenshots%20%281%29/docs/screenshots/sponsor-form.webp" alt="Sponsor details form" width="480">
