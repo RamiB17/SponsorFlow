@@ -44,3 +44,11 @@ Try the interactive demo using fictional sponsor data.
 No installation or account is required.
 
 https://sponsorflow-sigma.vercel.app/
+
+## Screenshots
+
+<img width="1917" height="1078" alt="Screenshot 2026-12-28 130315" src="https://github.com/user-attachments/assets/1720166f-023a-4e5e-a234-9589227ba056" />
+
+<img width="1950" height="1130" alt="Screenshot 2026-12-28 133238" src="https://github.com/user-attachments/assets/d741238f-cb3f-49a5-a8a5-dda4f1a14cb9" />
+
+
